@@ -137,8 +137,10 @@ remembered – 11 minutes, longer than the whole time window (replay → `401`);
 no reasons.
 
 Checks (category `technical`): database, writable folders, open setup, debug mode on a public address, safe mode,
-HTTPS, addons as development versions, OPcache, emergency admin. The error log (24 hours) is sent as field `log`; the
-hub evaluates it. `integrity` reports `unknown`.
+HTTPS, addons as development versions, OPcache, emergency admin. The error log (24 hours) is sent as field `log` – counts, time of the
+latest entry and the kinds of severe errors (`types`, class names only); the hub evaluates it. If the issue tracker
+(FriendsOfREDAXO/issue_tracker) is active, its counts are sent as field `issues` (open, urgent, overdue, new in 24 hours –
+never titles or content). REDAXO has no integrity check: `integrity` reports `unsupported`.
 
 ## For developers
 

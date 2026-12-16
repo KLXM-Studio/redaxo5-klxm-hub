@@ -26,7 +26,10 @@ use rex_sql;
  *   Hinweis  Debug-Modus auf einer öffentlichen Website · Abgesicherter Modus (safe mode) · Verwaltung ohne HTTPS ·
  *            AddOns als Entwicklungsfassung (dev-…, …-dev) · OPcache aus · Anmeldung über den Hub an, aber kein lokaler
  *            Admin mit Passwort (Notfall-Zugang)
- * Fehlerprotokoll als eigenes Feld `log` (window_hours, errors, warnings) – der Hub bewertet es selbst.
+ * Fehlerprotokoll als eigenes Feld `log` (window_hours, errors, warnings, last_error_at, last_warning_at, types = Arten der
+ * schweren Fehler mit Anzahl, nie Inhalte) – der Hub bewertet es selbst. REDAXO hat keine Integritätsprüfung:
+ * `integrity.status` ist „unsupported“. Issue-Tracker (FriendsOfREDAXO/issue_tracker, falls aktiv) als Feld `issues`
+ * (open, urgent, overdue, new_24h – nur Zahlen) – im Hub ein Hinweis für die Redaktion.
  * Eigene Prüfungen und Sicherungen anderer Werkzeuge über den Erweiterungspunkt KLXM_HUB_STATUS ({@see HubStatus}).
  */
 final class Status
@@ -87,11 +90,15 @@ final class Status
             'components' => $components,
             'health' => [],
             'backup' => ['last_at' => self::iso(self::lastBackup()), 'offsite_at' => null],
-            'integrity' => ['status' => 'unknown', 'checked_at' => null],
+            'integrity' => ['status' => 'unsupported', 'checked_at' => null],
             'ssl' => ['expires_at' => null],   // ermittelt der Hub selbst aus der TLS-Verbindung
             // Fehlerprotokoll (nur Zahlen): schwere Fehler (Exceptions, Fatal/Error) und PHP-Warnungen der letzten 24 Stunden
             'log' => ['window_hours' => 24] + self::logCounts(86400),
         ];
+        $issues = self::issues();
+        if (null !== $issues) {
+            $status['issues'] = $issues;
+        }
         // Theme-AddOn (FriendsOfREDAXO/theme), falls vorhanden
         if (rex_addon::exists('theme') && rex_addon::get('theme')->isAvailable()) {
             $status['theme'] = ['name' => 'theme', 'version' => (string) rex_addon::get('theme')->getVersion()];
@@ -205,11 +212,14 @@ final class Status
      * Systemprotokoll der letzten $window Sekunden zählen (höchstens 2000 Einträge gelesen): errors = Exceptions und
      * Fehler, warnings = PHP-Warnungen. Hinweise (Info, Notice, Deprecated, Debug) und Zeilen dieses AddOns zählen nicht.
      *
-     * @return array{errors: int, warnings: int}
+     * Dazu Zeit des jüngsten Fehlers bzw. der jüngsten Warnung und die Arten der schweren Fehler (Klassenname der
+     * Exception bzw. Fehlerart, höchstens 10) mit Anzahl – keine Meldungstexte, keine Pfade.
+     *
+     * @return array{errors: int, warnings: int, last_error_at?: ?string, last_warning_at?: ?string, types?: array<string, int>}
      */
     public static function logCounts(int $window): array
     {
-        $out = ['errors' => 0, 'warnings' => 0];
+        $out = ['errors' => 0, 'warnings' => 0, 'last_error_at' => null, 'last_warning_at' => null, 'types' => []];
         $path = rex_logger::getPath();
         if (!is_file($path)) {
             return $out;
@@ -230,12 +240,50 @@ final class Status
                     || \in_array($level, ['info', 'notice', 'debug', 'deprecated', 'user deprecated', 'user notice'], true)) {
                     continue;
                 }
-                \in_array($level, ['warning', 'user warning', 'core warning', 'compile warning'], true) ? ++$out['warnings'] : ++$out['errors'];
+                if (\in_array($level, ['warning', 'user warning', 'core warning', 'compile warning'], true)) {
+                    ++$out['warnings'];
+                    $out['last_warning_at'] ??= self::iso($entry->getTimestamp());
+                    continue;
+                }
+                ++$out['errors'];
+                $out['last_error_at'] ??= self::iso($entry->getTimestamp());
+                $type = preg_replace('~[^A-Za-z0-9_\\\\ .-]~', '', (string) ($data[0] ?? 'error')) ?: 'error';
+                $type = mb_substr($type, 0, 80);
+                if (isset($out['types'][$type]) || \count($out['types']) < 10) {
+                    $out['types'][$type] = ($out['types'][$type] ?? 0) + 1;
+                }
             }
         } catch (\Throwable) {
         }
 
         return $out;
+    }
+
+    /**
+     * Zahlen aus dem Issue-Tracker (FriendsOfREDAXO/issue_tracker), falls aktiv: offen (offen, in Arbeit, geplant; ohne Entwürfe
+     * und Duplikate), davon dringend (Priorität urgent) und überfällig (Fälligkeit vorbei), neu in den letzten 24 Stunden.
+     *
+     * @return array{source: string, open: int, urgent: int, overdue: int, new_24h: int}|null
+     */
+    public static function issues(): ?array
+    {
+        if (!rex_addon::exists('issue_tracker') || !rex_addon::get('issue_tracker')->isAvailable()) {
+            return null;
+        }
+        try {
+            $sql = rex_sql::factory();
+            $sql->setQuery('SELECT
+                    SUM(status IN ("open", "in_progress", "planned")) AS open_n,
+                    SUM(status IN ("open", "in_progress", "planned") AND priority = "urgent") AS urgent_n,
+                    SUM(status IN ("open", "in_progress", "planned") AND due_date IS NOT NULL AND due_date < NOW()) AS overdue_n,
+                    SUM(created_at >= NOW() - INTERVAL 1 DAY) AS new_n
+                FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE is_draft = 0 AND duplicate_of IS NULL');
+
+            return ['source' => 'issue_tracker', 'open' => (int) $sql->getValue('open_n'), 'urgent' => (int) $sql->getValue('urgent_n'),
+                'overdue' => (int) $sql->getValue('overdue_n'), 'new_24h' => (int) $sql->getValue('new_n')];
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /** Aktive Admins mit Passwort (Notfall-Zugang ohne Hub) */

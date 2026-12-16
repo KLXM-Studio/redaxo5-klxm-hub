@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 – 2026-12-16
+
+- Status-Abfrage: `integrity` meldet `unsupported` (REDAXO hat keine Integritätsprüfung) – der Agentur Hub bewertet sie
+  ab 0.5.0 nicht mehr und meldet deshalb kein „Integrität: nicht geprüft“.
+- Fehlerprotokoll mit `last_error_at`, `last_warning_at` und `types` (Arten der schweren Fehler mit Anzahl, z. B.
+  `rex_sql_exception`, nur Klassennamen, nie Meldungstexte).
+- Neues Feld `issues`: Zahlen aus dem Issue-Tracker (FriendsOfREDAXO/issue_tracker), falls aktiv – offen, dringend,
+  überfällig, neu in 24 Stunden. Im Hub ein Hinweis für die Redaktion, nie in der Ampel.
+
 ## 0.2.0 – 2026-11-26
 
 - Verbinden per Einmal-Code (wie die Fassung für REDAXO 6, 0.3.0): Einstellungen → „Mit dem Agentur Hub verbinden“ erzeugt

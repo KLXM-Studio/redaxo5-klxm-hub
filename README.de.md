@@ -144,7 +144,10 @@ dann `200` mit JSON (`system: "redaxo5"`, 60 Sekunden zwischengespeichert, `Cach
 
 Prüfungen der Ampel (Kategorie `technical`): Datenbank, beschreibbare Ordner, offenes Setup, Debug-Modus auf
 öffentlicher Adresse, abgesicherter Modus, HTTPS, AddOns als Entwicklungsfassung, OPcache, Notfall-Admin. Das
-Fehlerprotokoll (24 Stunden) geht als Feld `log` mit; der Hub bewertet es selbst. `integrity` meldet `unknown`.
+Fehlerprotokoll (24 Stunden) geht als Feld `log` mit – Zahlen, Zeit des jüngsten Eintrags und die Arten der schweren
+Fehler (`types`, nur Klassennamen); der Hub bewertet es selbst. Ist der Issue-Tracker (FriendsOfREDAXO/issue_tracker)
+aktiv, gehen seine Zahlen als Feld `issues` mit (offen, dringend, überfällig, neu in 24 Stunden – nie Titel oder Inhalte).
+REDAXO hat keine Integritätsprüfung: `integrity` meldet `unsupported`.
 
 ## Für Entwickler
 
