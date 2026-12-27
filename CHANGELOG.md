@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Hinweis „OPcache aus“ nicht mehr fälschlich, wenn der Hoster `opcache_get_status()` sperrt (in Plesk Standard). Geprüft
+  wird jetzt, ob die Erweiterung geladen und `opcache.enable` an ist.
+
 ## 0.3.0 – 2026-12-16
 
 - Status-Abfrage: `integrity` meldet `unsupported` (REDAXO hat keine Integritätsprüfung) – der Agentur Hub bewertet sie

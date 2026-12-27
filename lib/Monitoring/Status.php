@@ -172,7 +172,7 @@ final class Status
         if ($dev) {
             $out[] = ['warning', HubAddon::t('check_dev_addons', implode(', ', \array_slice($dev, 0, 10)))];
         }
-        if (!(\function_exists('opcache_get_status') && \ini_get('opcache.enable')) && self::publicHost()) {
+        if (!self::opcacheActive() && self::publicHost()) {
             $out[] = ['warning', HubAddon::t('check_opcache')];
         }
         if (Settings::oidc()['enabled'] && 0 === self::localAdmins()) {
@@ -180,6 +180,12 @@ final class Status
         }
 
         return $out;
+    }
+
+    /** OPcache active? Hosts like Plesk disable opcache_get_status() by default, so do not rely on it. */
+    private static function opcacheActive(): bool
+    {
+        return \extension_loaded('Zend OPcache') && filter_var(\ini_get('opcache.enable'), FILTER_VALIDATE_BOOL);
     }
 
     /** Läuft die Anfrage über HTTPS (auch hinter einem vertrauenswürdigen Proxy)? */
