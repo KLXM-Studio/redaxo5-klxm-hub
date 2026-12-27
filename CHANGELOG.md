@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.3.1 – 2026-12-27
 
 - Hinweis „OPcache aus“ nicht mehr fälschlich, wenn der Hoster `opcache_get_status()` sperrt (in Plesk Standard). Geprüft
   wird jetzt, ob die Erweiterung geladen und `opcache.enable` an ist.
